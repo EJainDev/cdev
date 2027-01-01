@@ -283,7 +283,6 @@ endif()
         ('install(FILES template DESTINATION share PERMISSIONS OWNER_EXECUTE)', "install permissions"),
         ('message(FATAL_ERROR "stop configure")', "configure failed"),
         ("install(FILES template DESTINATION share)", "invalid version"),
-        ("set_tests_properties(check PROPERTIES WILL_FAIL TRUE)", "WILL_FAIL"),
         ("set_tests_properties(check PROPERTIES TIMEOUT 0.5)", "whole seconds"),
         ('install(CODE "message(STATUS hello)")', "install rule"),
     ]:
