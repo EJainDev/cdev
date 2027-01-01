@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(example LANGUAGES C)
+add_subdirectory(core)
+foreach(i IN ITEMS 1 2)
+  add_executable(app${i} main.c)
+  target_compile_definitions(app${i} PRIVATE SCALE=${i})
+  target_link_libraries(app${i} PRIVATE Math::engine)
+endforeach()
