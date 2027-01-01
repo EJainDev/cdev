@@ -66,7 +66,11 @@ SDK and are outside managed provider replay. Inspect licenses before
 redistributing copied sources. The importer never requests a system install.
 
 CTest JSON supplies commands, arguments, labels, environments, working
-directories, serial execution and integer timeouts. Simple AnnoTest and
+directories, serial execution and integer timeouts. Static native executable
+tests with ``WILL_FAIL`` or a single ``PASS_REGULAR_EXPRESSION`` delegate
+the result check to CTest (with the native artifact, never the original
+build). Regex lists and these properties on external commands remain
+unsupported. Simple AnnoTest and
 GoogleTest discovery runs against the native binaries. Rebuild after
 renaming a discovered test and run ``cdev test --config Release --list``
 to see the new names. Changing a configure option or a static CTest

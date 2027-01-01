@@ -170,7 +170,9 @@ cases from a built test binary. Run ``cdev test --list``, then use
 combined stdout and stderr limit. Timeout or overflow cancels its process
 group. Use a nonempty string for ``command`` and a boolean for ``serial``.
 ``--import-ctest DIR`` reads configured tests with simple commands, labels,
-working directory, environment and timeout. ``--ctest DIR`` delegates to
+working directory, environment and timeout. Static native target tests may
+set ``will_fail = true`` or a nonempty ``pass_regex`` string for one CTest regex.
+These result checks require CTest. ``--ctest DIR`` delegates to
 CTest for suites requiring additional features.
 
 Dependencies and distribution

@@ -283,7 +283,6 @@ endif()
         ('install(FILES template DESTINATION share PERMISSIONS OWNER_EXECUTE)', "install permissions"),
         ('message(FATAL_ERROR "stop configure")', "configure failed"),
         ("install(FILES template DESTINATION share)", "invalid version"),
-        ("set_tests_properties(check PROPERTIES WILL_FAIL TRUE)", "WILL_FAIL"),
         ("set_tests_properties(check PROPERTIES TIMEOUT 0.5)", "whole seconds"),
         ('install(CODE "message(STATUS hello)")', "install rule"),
     ]:
@@ -390,3 +389,54 @@ endif()
         listed = call("test", "--config", "Release", "--list", cwd=project)
         assert listed.splitlines() == ["Live." + name], listed
         assert "Live." + name + " passed" in call("test", "--config", "Release", cwd=project)
+
+
+def evaluated_test_properties(call, reject, cm, tmp):
+    cm.write_text("""cmake_minimum_required(VERSION 3.20)
+project(test_properties LANGUAGES C)
+enable_testing()
+add_executable(probe probe.c)
+add_test(NAME nonzero_match COMMAND probe "two words" 7)
+set_tests_properties(nonzero_match PROPERTIES PASS_REGULAR_EXPRESSION "two words")
+add_test(NAME wrong_regex COMMAND probe something 0)
+set_tests_properties(wrong_regex PROPERTIES PASS_REGULAR_EXPRESSION "missing")
+add_test(NAME expected_failure COMMAND probe "expected" 7)
+set_tests_properties(expected_failure PROPERTIES WILL_FAIL TRUE)
+add_test(NAME unexpected_success COMMAND probe "unexpected" 0)
+set_tests_properties(unexpected_success PROPERTIES WILL_FAIL TRUE)
+add_test(NAME abnormal_exit COMMAND probe "crash" 0)
+set_tests_properties(abnormal_exit PROPERTIES WILL_FAIL TRUE)
+install(TARGETS probe RUNTIME DESTINATION bin)
+install(FILES payload.txt DESTINATION share/demo)
+""")
+    payload = Path("payload.txt")
+    payload.write_text("data\n")
+    payload.chmod(0o664)
+    Path("probe.c").write_text("""#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <signal.h>
+int main(int argc, char **argv) {
+    if (argc != 3) return 2;
+    if (!strcmp(argv[1], "crash")) raise(SIGTERM);
+    puts(argv[1]);
+    return atoi(argv[2]);
+}
+""")
+    call("migrate", "--trust-cmake", "--snapshot", "--config", "Release")
+    call("build", "--config", "Release")
+    listed = call("test", "--config", "Release", "--list").splitlines()
+    assert sorted(listed) == ["abnormal_exit", "expected_failure", "nonzero_match",
+                              "unexpected_success", "wrong_regex"]
+    for name in ("expected_failure", "nonzero_match"):
+        result = call("test", "--config", "Release", "--filter", "^" + name + "$")
+        assert name + " passed 0" in result
+    for name in ("wrong_regex", "unexpected_success", "abnormal_exit"):
+        result = call("test", "--config", "Release", "--filter", "^" + name + "$", ok=False)
+        assert name + " failed " in result
+    prefix = tmp / "install"
+    call("install", "--config", "Release", "--prefix", prefix)
+    assert {p.relative_to(prefix).as_posix() for p in prefix.rglob("*")} == {
+        "bin", "bin/probe", "share", "share/demo", "share/demo/payload.txt"}
+    assert (prefix / "share/demo/payload.txt").read_bytes() == b"data\n"
+    assert (prefix / "share/demo/payload.txt").stat().st_mode & 0o777 == 0o644

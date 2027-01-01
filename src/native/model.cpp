@@ -307,9 +307,16 @@ void Workspace::read(Path base, const Value* replacement) {
   }
   for (auto [k, v] : doc["tests"].fields) {
     check(!k.empty() && k.find_first_of("\r\n") == string::npos, "invalid test name");
-    v.keys({"target", "command", "args", "env", "labels", "timeout", "cwd", "discover", "prefix", "serial"});
+    v.keys({"target", "command", "args", "env", "labels", "timeout", "cwd", "discover", "prefix", "serial", "will_fail", "pass_regex"});
     check(v.contains("target") != v.contains("command"), "expected test target or command " + k);
     boolean(v, "serial", false);
+    boolean(v, "will_fail", false);
+    if (v.contains("pass_regex") || v.get("will_fail") == "true") {
+      check(v.contains("target") && v.get("discover").empty(), "CTest properties need a static native test");
+      if (v.contains("pass_regex"))
+        check(v["pass_regex"].kind == 's' && !v.get("pass_regex").empty() &&
+                  !v.get("pass_regex").contains(';'), "expected a single nonempty CTest regex");
+    }
     auto key = v.contains("target") ? "target" : "command";
     check(v[key].kind == 's' && !trim(v.get(key)).empty(), "expected nonempty test " + string(key));
     v.list("args");

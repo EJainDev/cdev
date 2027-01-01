@@ -184,6 +184,7 @@ include(GNUInstallDirs)
 add_library(api STATIC api.cpp)
 target_include_directories(api PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
+target_compile_definitions(api INTERFACE $<$<BOOL:ON>:EXPORT_ENABLED> $<$<BOOL:OFF>:EXPORT_DISABLED>)
 add_library(matrix::api ALIAS api)
 add_executable(reader main.cpp)
 target_link_libraries(reader PRIVATE matrix::api)
@@ -192,7 +193,7 @@ install(TARGETS api EXPORT MatrixTargets DESTINATION lib)
 install(EXPORT MatrixTargets FILE MatrixConfig.cmake NAMESPACE matrix:: DESTINATION lib/cmake/Matrix)
 """, {"include/api.hpp": "int answer();",
       "api.cpp": "#include <api.hpp>\nint answer(){return 63;}",
-      "main.cpp": program("answer()", "#include <api.hpp>")}, {"reader": 63})
+      "main.cpp": program("answer()", "#include <api.hpp>\n#if !defined(EXPORT_ENABLED) || defined(EXPORT_DISABLED)\n#error invalid export\n#endif")}, {"reader": 63})
 
     yield Case("medium-sources", "C", """
 add_library(calc STATIC)
@@ -294,7 +295,7 @@ find_package(Matrix CONFIG REQUIRED PATHS "${SDK}" NO_DEFAULT_PATH)
 add_executable(client main.cpp)
 target_link_libraries(client PRIVATE matrix::api)
 """)
-    (client / "main.cpp").write_text(program("answer()+2", "#include <api.hpp>"))
+    (client / "main.cpp").write_text(program("answer()+2", "#include <api.hpp>\n#if !defined(EXPORT_ENABLED) || defined(EXPORT_DISABLED)\n#error invalid export\n#endif"))
     cmake_build(client, client / "out", "Release", "-DSDK=" + str(prefix))
     return observe(client / "out/client", 65, root)
 

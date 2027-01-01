@@ -96,7 +96,15 @@ struct Case {
   Args command, labels, env;
   int timeout = 60;
   bool serial = false;
+  bool will_fail = false;
+  string pass_regex;
 };
+// CMake bracket arguments avoid interpolation of arbitrary test argv.
+static string cmake_literal(const string& value) {
+  string equals;
+  while (value.contains("]" + equals + "]")) equals += "=";
+  return "[" + equals + "[\n" + value + "]" + equals + "]";
+}
 int Build::test(Args args, Args extra) {
   auto filter = option(args, "--filter"), exclude = option(args, "--exclude"),
        label = option(args, "--label");
@@ -161,6 +169,8 @@ int Build::test(Args args, Args extra) {
     for (auto& [k, v] : t["env"].fields) c.env.push_back(k + "=" + v.text);
     append(c.command, t.list("args"));
     c.serial = t.get("serial") == "true";
+    c.will_fail = t.get("will_fail") == "true";
+    c.pass_regex = t.get("pass_regex");
     if (w.root["project"].contains("snapshot_config")) {
       auto translate = [&](string& arg) {
         arg = replace_all(arg, "{build}", out.string());
@@ -216,6 +226,38 @@ int Build::test(Args args, Args extra) {
     return 0;
   }
   check(!selected.empty(), "no matching tests");
+  // CTest owns its regex and expected-failure semantics. Generate test
+  // registrations for actual native artifacts, never run the old build.
+  struct Adapters {
+    Path dir;
+    ~Adapters() {
+      if (!dir.empty()) {
+        error_code ec;
+        fs::remove_all(dir, ec);
+      }
+    }
+  } adapters;
+  for (size_t i = 0; i < selected.size(); ++i) {
+    auto& c = selected[i];
+    if (!c.will_fail && c.pass_regex.empty()) continue;
+    if (adapters.dir.empty()) {
+      check(available("ctest"), "CTest required for imported test properties");
+      string folder = out / ".ctest.XXXXXX";
+      check(mkdtemp(folder.data()), "cannot stage CTest registrations");
+      adapters.dir = folder;
+    }
+    Path dir = adapters.dir / to_string(i);
+    string script = "add_test(native_case";
+    for (auto& arg : c.command) script += " " + cmake_literal(arg);
+    script += ")\nset_tests_properties(native_case PROPERTIES WORKING_DIRECTORY " +
+              cmake_literal(c.cwd) + " TIMEOUT " + to_string(c.timeout);
+    if (c.will_fail) script += " WILL_FAIL TRUE";
+    if (!c.pass_regex.empty())
+      script += " PASS_REGULAR_EXPRESSION " + cmake_literal(c.pass_regex);
+    script += ")\n";
+    write_file(dir / "CTestTestfile.cmake", script);
+    c.command = {"ctest", "--test-dir", dir.string(), "--verbose", "--no-tests=error"};
+  }
   using Clock = chrono::steady_clock;
   struct Job {
     string name;

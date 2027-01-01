@@ -1,6 +1,6 @@
 # CMake migration regression corpus
 
-**CMake baselines only.** The original standalone run covered 10 configurations, 13 program probes and 22 passing CTest tests. The two harness self-tests used stubs. No cdev migration was run. This opt-in corpus is separate from the existing migration matrix.
+**CMake baselines and native migrations.** The original standalone run covered 10 configurations, 13 program probes and 22 passing CTest tests. The checked-in adapter additionally compares real cdev migrations against these baselines. This opt-in corpus is separate from the existing migration matrix.
 
 ## Prepare upstream inputs once
 
@@ -30,7 +30,26 @@ The first command rebuilds all ten configurations. Each OK line ends with the pa
 | json | cJSON static library and independent C consumer | 19 upstream tests, JSON 42 |
 | xml | TinyXML-2 static library and independent C++ consumer | 1 upstream test, XML 42 |
 
-## Local migration follow-up
+## Run the real cdev adapter
+
+Set CDEV to the absolute path of a built cdev executable. Run from this directory:
+
+```sh
+CDEV=/absolute/path/to/cdev python3 run.py compare --adapter "$(pwd)/cdev_adapter.py" \
+  --case io --case static --case graph --case default --case loud \
+  --case install --case xml --case reject
+```
+
+The adapter explicitly chooses evaluated migration and native build/test/install. It uses an in-source relative build directory as cdev requires, with symlinks exposing the actual native binaries and archives at the harness paths. It compares test discovery against actual passing names. The reject case instead explicitly selects literal conversion and maps only the specific unsupported execute_process diagnostic to exit 42.
+
+The eight cases above passed with CMake 4.5.1. The two outstanding **positive** cases fail rather than being mapped to rejection or silently built with CMake:
+
+* mixed: custom generator requires absolute file dependencies and a literal output argument; the fixture also links an object library, which has no supported native representation.
+* json: with CMake 4 the adapter passes CMAKE_POLICY_VERSION_MINIMUM=3.5 (without editing the pinned source). Migration then refuses the upstream explicit add_dependencies on the custom check target.
+
+Running the adapter without case selection intentionally reports those two remaining failures. The initial CMake observations are unchanged.
+
+## Implementing another migration adapter
 
 1. Review the [migration guide](../../docs/migration.rst) and select the importer mode explicitly. Use a fresh disposable copy per configuration. The proposed rejection case targets the literal importer. Evaluated migration may resolve dynamic code successfully. Review this distinction before gating on the rejection case.
 2. Write a trusted executable adapter for the real migration, build, test and install commands. Run `python3 run.py compare --adapter /absolute/path/to/adapter`, optionally with repeatable `--case`. The adapter receives one argument, the absolute path to request.json. Its working directory is a new temporary directory containing that file and an untouched source copy. Parse JSON and pass argv arrays, preserving spaces. The following example abbreviates absolute paths.
