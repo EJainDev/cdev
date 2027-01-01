@@ -1,0 +1,162 @@
+"""Additional end-to-end cases called by the common CLI fixture."""
+from pathlib import Path
+import shutil
+import os
+
+
+def workspace(call, reject, cm, tmp):
+    cm.write_text("cmake_minimum_required(VERSION 3.28)\nproject(demo LANGUAGES CXX)\n")
+    lib = Path('lib')
+    (lib/'inc').mkdir(parents=True)
+    child = lib/'CMakeLists.txt'
+    child.write_text("# preserve\nproject(child LANGUAGES CXX)\n")
+    (lib/'inc/api.h').write_text("int answer();\n")
+    (lib/'api.cpp').write_text("int answer(){return 42;}\n")
+    Path('main.cpp').write_text('#include "api.h"\nstatic_assert(ANSWER==42);\nint main(){return answer()!=42;}\n')
+    call('add-subdir','lib')
+    call('remove-subdir','lib')
+    assert child.is_file()
+    # CMake can silently turn a missing local target into a linker flag.
+    previous = cm.read_text(), child.read_text()
+    child.write_text("if(ON)\nadd_library(widget STATIC api.cpp)\nendif()\n")
+    call("add-subdir", "lib")
+    cm.write_text(cm.read_text() + "add_executable(client main.cpp)\ntarget_link_libraries(client PRIVATE widget)\n")
+    assert "widget" in reject("remove-subdir", "lib")
+    cm.write_text(previous[0])
+    child.write_text(previous[1])
+    call('add-subdir','lib')
+    reject('add-subdir','lib')
+    Path("conditional").mkdir()
+    Path("conditional/CMakeLists.txt").write_text("# untouched\n")
+    cm.write_text(cm.read_text()+"if(FALSE)\n  add_subdirectory(conditional)\nendif()\n")
+    reject("add-target","hidden","--header-only","--in","conditional")
+    call('add-target','api','--static','--in','lib','api.cpp')
+    call('add-target','headers','--header-only','--in','lib')
+    call('add-target','shared','--shared','--in','lib','api.cpp')
+    call('include-dir','headers','inc','--interface')
+    call('define','headers','ANSWER=42','--interface','--when','Debug')
+    call('compile-option','api','-Wall','--public')
+    call('link','api','headers','--public')
+    call('add-target','demo','main.cpp')
+    call('link','demo','api')
+    call('link-option','demo','-Wl,--as-needed')
+    call('depends','demo','shared')
+    assert 'lib/CMakeLists.txt: target api' in call('list')
+    reject('remove-subdir','lib')
+    reject('define','headers','INVALID')
+    reject('compile-option','api','-x)\nmessage(')
+    call('build','--target','demo')
+    call('run')
+    assert child.read_text().startswith('# preserve')
+
+
+def generated(call, reject, cm, tmp):
+    cm.write_text("cmake_minimum_required(VERSION 3.28)\nproject(sample LANGUAGES CXX)\nadd_executable(sample main.cpp)\n")
+    Path('main.cpp').write_text('#include <iostream>\nint value(); int main(){std::cout << value();}\n')
+    src = Path("number")
+    src.write_text("5")
+    Path("emit.cmake").write_text('file(READ "${INPUT1}" n)\nfile(WRITE "${OUTPUT}" "int value(){return ${n};}")\n')
+    call("generate","sample","emit","value.cpp","emit.cmake","number")
+    reject("generate","sample","emit2","value.cpp","emit.cmake")
+    reject("generate","sample","other","../bad.cpp","emit.cmake")
+    call("build","--target","emit")
+    output = Path("build/debug/cdev-generated/value.cpp")
+    stamp = output.stat().st_mtime_ns
+    call("build")
+    assert call("run").strip() == "5"
+    call("build")
+    assert stamp == output.stat().st_mtime_ns
+    src.write_text("7")
+    call("build")
+    assert call("run").strip() == "7"
+    call("remove-target","sample")
+    assert "add_custom_command" not in cm.read_text()
+    assert src.read_text() == "7"
+
+
+def providers(call, reject, cm, tmp):
+    cm.write_text("""cmake_minimum_required(VERSION 3.28)
+project(app LANGUAGES CXX)
+add_library(api INTERFACE)
+add_executable(app main.cpp)
+target_link_libraries(app PRIVATE api)
+""")
+    Path("main.cpp").write_text("static_assert(VALUE==42); int main(){}\n")
+    folder = tmp/"prefix"
+    folder.mkdir()
+    (folder/"FixtureConfigVersion.cmake").write_text("""set(PACKAGE_VERSION 1.2)
+if(PACKAGE_FIND_VERSION_RANGE STREQUAL "1...<2")
+  set(PACKAGE_VERSION_COMPATIBLE TRUE)
+endif()
+""")
+    (folder/"FixtureConfig.cmake").write_text("""if(NOT Fixture_FIND_COMPONENTS STREQUAL "core;io")
+  set(Fixture_FOUND FALSE)
+  return()
+endif()
+add_library(Fixture::core INTERFACE IMPORTED)
+target_compile_definitions(Fixture::core INTERFACE VALUE=42)
+""")
+    call("configure","-DCMAKE_PREFIX_PATH="+str(folder))
+    opts = ["--target","api","--interface","--link","Fixture::core"]
+    reject("add","Fixture",*opts,"--range","2...<2")
+    reject("add","Fixture",*opts,"--range","1...<2","--components","bad")
+    call("add","Fixture",*opts,"--range","1...<2","--components","core","io")
+    assert "1.2" in call("update","Fixture")
+    assert "app -> api -> Fixture::core" in call("graph","app")
+    call("build")
+    call("run")
+    call("remove","Fixture")
+    assert "Fixture::core" not in call("graph","app")
+
+
+def selection(call, reject, cm, tmp):
+    cm.write_text("""cmake_minimum_required(VERSION 3.28)
+project(app LANGUAGES CXX)
+if(NOT MY_TOOLCHAIN)
+  message(FATAL_ERROR "missing toolchain")
+endif()
+add_executable(left ok.cpp)
+add_executable(right bad.cpp)
+enable_testing()
+add_test(NAME succeeds COMMAND left)
+add_test(NAME fails COMMAND right)
+set_tests_properties(succeeds PROPERTIES LABELS fast)
+""")
+    Path("ok.cpp").write_text("int main(){}")
+    Path("bad.cpp").write_text("int main(){return 5;}")
+    Path("toolchain.cmake").write_text("set(MY_TOOLCHAIN TRUE)\n")
+    conf = ["--config","Release"]
+    call("configure","--toolchain","toolchain.cmake","--generator","Ninja Multi-Config",*conf)
+    call("build","--target","left","--target","right","--jobs","1",*conf)
+    call("run",*conf,ok=False)
+    call("run","--target","left",*conf)
+    call("run","--target","right",*conf,ok=False)
+    assert "Total Tests: 2" in call("test","--list",*conf)
+    assert "100% tests passed" in call("test","--label","fast","--jobs",os.getenv("CDEV_TEST_JOBS", "2"),*conf)
+    call("test","--filter","^fails$",*conf,ok=False)
+    call("test","--exclude","fails",*conf)
+    call("test","--filter","unmatched",*conf,ok=False)
+    reject("build","--config","Bogus")
+    reject("test","--jobs","0")
+    if shutil.which("clang++"):
+        opts = ["--build-dir","build/clang"]
+        call("configure",*opts,"--compiler","clang++","--toolchain","toolchain.cmake")
+        call("build",*opts,"--target","left")
+        call("run",*opts,"--target","left")
+
+
+def modules(call, reject, cm, tmp):
+    call("init","--cpp","26","--no-install")
+    call("configure","--compiler",os.getenv("CPP_INIT_CXX", "g++-16"),"-DBUILD_TESTING=OFF")
+    Path("base.cppm").write_text("export module base;\nexport int base_value(){return 40;}\n")
+    Path("math.cppm").write_text("export module math;\nimport base;\nimport std;\nexport int value(){return base_value()+std::array{2}[0];}\n")
+    Path("src/main.cpp").write_text("import math;\nint main(){return value()!=42;}\n")
+    call("import-std","demo")
+    call("add-module","demo","math.cppm")
+    call("add-module","demo","base.cppm")
+    reject("add-module","demo","base.cppm")
+    call("build")
+    call("run")
+    Path("base.cppm").write_text("export module base;\nexport int base_value(){return 0;}\n")
+    call("build")
+    call("run",ok=False)

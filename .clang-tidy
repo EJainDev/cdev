@@ -1,0 +1,1 @@
+Checks: "modernize-*, bugprone-*, performance-*, clang-analyzer-*, readability-*, cppcoreguidelines-*"

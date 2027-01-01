@@ -1,0 +1,16 @@
+body { color: #182f40; font: 17px/1.6 system-ui, sans-serif; }
+div.body { color: #182f40; }
+div.body h1, div.body h2, div.body h3, div.sphinxsidebar h3 {
+  color: #102536; font-family: system-ui, sans-serif; font-weight: 650;
+  line-height: 1.2; letter-spacing: -.025em;
+}
+div.body h1 { font-size: 2.1em; }
+div.body h2 { font-size: 1.45em; margin-top: 1.5em; }
+a, div.sphinxsidebar a { color: #00665d; }
+div.body pre { border-left: 4px solid #108578; background: #f1f7f8; padding: 1em; overflow: auto; }
+div.body div.admonition { background: #edf8f6; border-left: 4px solid #108578; }
+div.body div.warning { background: #fff6e8; border-color: #af590e; }
+table.docutils { display: block; overflow-x: auto; }
+table.docutils th { background: #e8f1f5; }
+div.body td, div.body th { padding: .45em .65em; }
+@media (min-width: 1000px) { div.document { width: min(1080px, 94vw); } }

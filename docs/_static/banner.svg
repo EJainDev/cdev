@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 240"
+     width="1080" height="240" role="img" aria-labelledby="title desc">
+  <title id="title">cdev</title>
+  <desc id="desc">Three build targets converge into a C++ package.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.25" fill="#375062"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="240" rx="18" fill="#102536"/>
+  <rect x="516" y="12" width="540" height="216" fill="url(#grid)"/>
+  <path d="m56 96 26 24-26 24" fill="none" stroke="#68e4c2"
+        stroke-width="11" stroke-linejoin="round"/>
+  <text x="109" y="151" font-family="DejaVu Sans Mono, monospace"
+        font-size="84" font-weight="bold" fill="#f5fafc">cdev</text>
+  <g stroke-width="5" stroke-linejoin="round">
+    <path d="M612 48h70l72 72-72 72h-70m0-72h244" fill="none" stroke="#81adc4"/>
+    <g stroke="#a8ccde" fill="#102536">
+      <rect x="596" y="32" width="32" height="32" rx="6"/>
+      <rect x="596" y="104" width="32" height="32" rx="6"/>
+      <rect x="596" y="176" width="32" height="32" rx="6"/>
+    </g>
+    <circle cx="754" cy="120" r="11" fill="#68e4c2" stroke="#102536"/>
+    <g stroke="#102536">
+      <path d="M840 76l84-44 84 44-84 44z" fill="#aff5df"/>
+      <path d="M840 76l84 44v90l-84-44z" fill="#68e4c2"/>
+      <path d="M924 120l84-44v90l-84 44z" fill="#34b59d"/>
+      <path d="M882 54l84 44v28" fill="none"/>
+    </g>
+    <path d="M856 132l20 10m-10-15v20m20 0 20 10m-10-15v20" stroke="#102536"/>
+  </g>
+</svg>

@@ -1,0 +1,5 @@
+{
+  "name": "cdev • GCC 16.2 / C++26",
+  "build": { "dockerfile": "Dockerfile", "context": ".", "target": "development" },
+  "remoteUser": "developer"
+}
