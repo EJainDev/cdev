@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(example LANGUAGES CXX)
+option(LOUD "Use exclamation" OFF)
+set(LABEL "quiet" CACHE STRING "Displayed name")
+configure_file(config.h.in config.h @ONLY)
+add_executable(configured main.cpp)
+target_include_directories(configured PRIVATE ${CMAKE_CURRENT_BINARY_DIR})

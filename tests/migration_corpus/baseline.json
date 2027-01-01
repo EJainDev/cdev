@@ -1,0 +1,247 @@
+{
+  "default": {
+    "cache": {},
+    "installed": {},
+    "probes": [
+      {
+        "argv": [
+          "configured"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "quiet.\n"
+      }
+    ],
+    "source": "04-options",
+    "tests": []
+  },
+  "graph": {
+    "cache": {},
+    "installed": {},
+    "probes": [
+      {
+        "argv": [
+          "app1"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "27\n"
+      },
+      {
+        "argv": [
+          "app2"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "42\n"
+      }
+    ],
+    "source": "03-graph",
+    "tests": []
+  },
+  "install": {
+    "cache": {},
+    "installed": {
+      ".": [
+        16877,
+        null
+      ],
+      "bin": [
+        16877,
+        null
+      ],
+      "bin/reader": [
+        33261,
+        "<executable>"
+      ],
+      "share": [
+        16877,
+        null
+      ],
+      "share/demo": [
+        16877,
+        null
+      ],
+      "share/demo/data.txt": [
+        33188,
+        "3e2461c88ba60709c81d15f3bba72b9580b06042299ff2d3414d7aedc33e1552"
+      ]
+    },
+    "probes": [
+      {
+        "argv": [
+          "@stage/bin/reader",
+          "@stage/share/demo/data.txt"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "staged payload\n"
+      },
+      {
+        "argv": [
+          "reader"
+        ],
+        "status": 2,
+        "stderr": "",
+        "stdout": ""
+      }
+    ],
+    "source": "06-install",
+    "tests": [
+      "payload",
+      "usage"
+    ]
+  },
+  "io": {
+    "cache": {},
+    "installed": {},
+    "probes": [
+      {
+        "argv": [
+          "greet",
+          "two words"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "hello [two words]\n"
+      },
+      {
+        "argv": [
+          "greet"
+        ],
+        "status": 7,
+        "stderr": "missing name\n",
+        "stdout": ""
+      }
+    ],
+    "source": "01-io",
+    "tests": []
+  },
+  "json": {
+    "cache": {
+      "BUILD_SHARED_LIBS": "OFF",
+      "ENABLE_CJSON_TEST": "ON"
+    },
+    "installed": {},
+    "probes": [
+      {
+        "argv": [
+          "@probe"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "JSON 42\n"
+      }
+    ],
+    "source": "cJSON",
+    "tests": [
+      "cJSON_test",
+      "cjson_add",
+      "compare_tests",
+      "minify_tests",
+      "misc_tests",
+      "parse_array",
+      "parse_examples",
+      "parse_hex4",
+      "parse_number",
+      "parse_object",
+      "parse_string",
+      "parse_value",
+      "parse_with_opts",
+      "print_array",
+      "print_number",
+      "print_object",
+      "print_string",
+      "print_value",
+      "readme_examples"
+    ]
+  },
+  "loud": {
+    "cache": {
+      "LABEL": "two words",
+      "LOUD": "ON"
+    },
+    "installed": {},
+    "probes": [
+      {
+        "argv": [
+          "configured"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "two words!\n"
+      }
+    ],
+    "source": "04-options",
+    "tests": []
+  },
+  "mixed": {
+    "cache": {},
+    "installed": {},
+    "probes": [
+      {
+        "argv": [
+          "mixed"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "45\n"
+      }
+    ],
+    "source": "05-mixed",
+    "tests": []
+  },
+  "reject": {
+    "cache": {},
+    "installed": {},
+    "probes": [
+      {
+        "argv": [
+          "dynamic"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "dynamic\n"
+      }
+    ],
+    "source": "07-reject",
+    "tests": []
+  },
+  "static": {
+    "cache": {},
+    "installed": {},
+    "probes": [
+      {
+        "argv": [
+          "answer"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "42\n"
+      }
+    ],
+    "source": "02-static",
+    "tests": []
+  },
+  "xml": {
+    "cache": {
+      "BUILD_SHARED_LIBS": "OFF",
+      "tinyxml2_BUILD_TESTING": "ON"
+    },
+    "installed": {},
+    "probes": [
+      {
+        "argv": [
+          "@probe"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "XML 42\n"
+      }
+    ],
+    "source": "tinyxml2",
+    "tests": [
+      "xmltest"
+    ]
+  }
+}

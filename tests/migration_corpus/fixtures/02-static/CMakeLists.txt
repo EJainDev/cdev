@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.20)
+project(example LANGUAGES CXX)
+add_library(calc STATIC calc.cpp)
+add_executable(answer main.cpp)
+target_link_libraries(answer PRIVATE calc)

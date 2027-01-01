@@ -1,0 +1,23 @@
+Historical CMake baseline and stub self-tests only. No cdev migration run.
+Python 3.12.14
+cmake version 3.31.6
+cc (Debian 14.2.0-19) 14.2.0
+c++ (Debian 14.2.0-19) 14.2.0
+GNU Make 4.4.1
+python3 run.py check
+OK check io 0
+OK check static 0
+OK check graph 0
+OK check default 0
+OK check loud 0
+OK check mixed 0
+OK check install 2
+OK check reject 0
+OK check json 19
+OK check xml 1
+python3 test_harness.py
+..
+----------------------------------------------------------------------
+Ran 2 tests in 3.745s
+
+OK

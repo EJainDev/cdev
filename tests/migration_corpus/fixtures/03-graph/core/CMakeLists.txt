@@ -1,0 +1,7 @@
+add_library(flags INTERFACE)
+target_compile_definitions(flags INTERFACE BASE=12)
+target_include_directories(flags INTERFACE include)
+add_library(engine SHARED engine.c)
+target_link_libraries(engine PUBLIC flags)
+target_compile_definitions(engine PRIVATE SECRET=3)
+add_library(Math::engine ALIAS engine)
