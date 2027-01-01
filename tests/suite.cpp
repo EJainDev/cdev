@@ -84,6 +84,7 @@ struct Cli {
   [[= test{}]] void migration() { check("migration"); }
   [[= test{}]] void migration_matrix() { check("migration_matrix"); }
   [[= test{}]] void evaluated_migration() { check("evaluated_migration"); }
+  [[= test{}]] void evaluated_test_properties() { check("evaluated_test_properties"); }
   [[= test{}]] void snapshot_migration() { check("snapshot_migration"); }
 };
 int main(int argc, char** argv) { return run_tests<Cli>(argc, argv); }

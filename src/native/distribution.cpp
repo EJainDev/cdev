@@ -38,14 +38,20 @@ void Build::distribute(string op, Path prefix) {
     auto path=w.artifact(k);
     return path.starts_with("lib/")?lib+path.substr(3):path;
   };
-  fs::create_directories(dest / inc);
+  fs::create_directories(dest);
   map<Path, string> installed_paths;
   for (auto& spec : install.list("files")) {
     auto eq = spec.find('=');
     check(eq != string::npos && export_path(spec.substr(eq + 1)), "unsafe install file");
     auto source = local(fs::current_path(), spec.substr(0, eq));
     installed_paths[source] = spec.substr(eq + 1);
-    stage_file(source, dest / installed_paths[source]);
+    auto staged = dest / installed_paths[source];
+    stage_file(source, staged);
+    // The evaluated importer only accepts CMake's default file permissions.
+    // They do not inherit a checkout's group-writable or executable bits.
+    if (w.root["project"].contains("snapshot_config"))
+      fs::permissions(staged, fs::perms::owner_read | fs::perms::owner_write |
+                               fs::perms::group_read | fs::perms::others_read);
   }
   auto names = w.root["install"].contains("targets") ? w.root["install"].list("targets") : w.order;
   // Traverse actual link edges, including private shared-to-shared requirements.
@@ -208,6 +214,7 @@ void Build::distribute(string op, Path prefix) {
                    "\nLibs: -L${prefix}/"+lib+" " + join(pc) + "\n");
   }
   if (!metadata.empty()) {
+    fs::create_directories(dest / inc);
     write_file(dest / "lib/cdev" / (w.name + ".json"),
                "{\"version\":" + quote(w.version) + ",\"abi\":" + quote(abi()) + ",\"targets\":{" +
                    join(metadata, ",") + "}}");
@@ -262,7 +269,8 @@ void Build::distribute(string op, Path prefix) {
       if (fs::create_directory(dir)) created.push_back(dir);
   };
   try {
-    ensure_directory(prefix / inc);
+    ensure_directory(prefix);
+    if (!metadata.empty()) ensure_directory(prefix / inc);
     for (auto& [f, dst] : files) {
       if (fs::exists(dst)) {
         check(read_file(f) == read_file(dst), "conflicting file " + dst.string());

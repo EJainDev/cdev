@@ -1,4 +1,4 @@
-Historical CMake baseline and stub self-tests only. No cdev migration run.
+Historical CMake baseline and stub self-tests (before the real adapter follow-up).
 Python 3.12.14
 cmake version 3.31.6
 cc (Debian 14.2.0-19) 14.2.0
@@ -21,3 +21,24 @@ python3 test_harness.py
 Ran 2 tests in 3.745s
 
 OK
+
+Real native migration follow-up (CMake 4.5.1, g++-16 executable reporting GCC 17.0.0 20260501 experimental for cdev, GNU 15.2.0 native compiler).
+CDEV=/absolute/path/to/cdev python3 run.py compare --adapter "$(pwd)/cdev_adapter.py" --case install --case static --case loud --case io --case graph --case default --case xml --case reject
+OK compare install 2
+OK compare static 0
+OK compare loud 0
+OK compare io 0
+OK compare graph 0
+OK compare default 0
+OK compare xml 1
+OK compare reject rollback
+10 independent executable probes matched exact stdout, stderr and status.
+Install inventory matched paths, modes and staged data digest, excluding executable byte hash by design.
+Both upstream archives matched pinned SHA-256.
+Remaining positive-case failures on unchanged fixtures:
+FAIL mixed: add_custom_command needs one absolute OUTPUT, COMMAND, DEPENDS files, VERBATIM.
+FAIL json: add_dependencies explicit build ordering needs a CMake adapter (after CMake policy floor override).
+No original CMake-build fallback.
+Focused CLI evaluated_test_properties passed (positive and negative CTest results, executable install permissions).
+Migration matrix high-export passed in Ninja and Make with literal BOOL export conditions and independent installed consumers.
+Existing migration matrix: 22/22 cases (16 positive native Ninja/Make, 6 rollback).

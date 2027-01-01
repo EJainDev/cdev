@@ -121,6 +121,13 @@ void exports(string n, Json t, Fields& f) {
             if (!has(l[field], m[2])) continue;
             a = m[2].str();
           }
+          // A configured BOOL literal is stable for this snapshot. Do not guess
+          // at nested or otherwise unknown generator expressions.
+          if (regex_match(a, m, regex(R"(\$<\$<BOOL:(ON|OFF|TRUE|FALSE|YES|NO|1|0)>:([^<>]+)>)",
+                                     regex::icase))) {
+            if (has({"off", "false", "no", "0"}, lower(m[1]))) continue;
+            a = m[2].str();
+          }
           need(!a.contains("$"), n + ": unsupported interface expression " + a);
           auto prefix = flag(l[field], a) ? "public_" : "interface_";
           l[prefix + field].push_back(a);

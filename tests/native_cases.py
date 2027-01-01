@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 
 from migration_matrix import migration_matrix
-from migration import migration, module_migration, evaluated_migration, snapshot_migration
+from migration import migration, module_migration, evaluated_migration, snapshot_migration, evaluated_test_properties
 from quality import quality
 
 manifest = Path('cdev.toml')

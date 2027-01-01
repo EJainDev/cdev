@@ -93,7 +93,16 @@ string tests() {
         f.lists["labels"] = v.strings();
       else if (k == "RUN_SERIAL")
         f.values["serial"] = v.str();
-      else if (k == "ENVIRONMENT") {
+      else if (k == "WILL_FAIL") {
+        need(f.values.contains("target"), n + ": WILL_FAIL needs a native executable");
+        f.values["will_fail"] = v.str();
+      } else if (k == "PASS_REGULAR_EXPRESSION") {
+        auto expressions = v.strings();
+        need(f.values.contains("target") && expressions.size() == 1 &&
+                 !expressions[0].empty() && !expressions[0].contains(';'),
+             n + ": requires a single PASS_REGULAR_EXPRESSION on a native executable");
+        f.values["pass_regex"] = expressions[0];
+      } else if (k == "ENVIRONMENT") {
         for (auto a : v.strings()) {
           a = translate(a);
           auto pos = a.find('=');

@@ -92,7 +92,7 @@ struct Fields {
     string s = "\n[" + k + "]\n";
     for (auto& [n, v] : values) {
       bool flag = (k.starts_with("targets.") && n == "excluded") ||
-                  (k.starts_with("tests.") && !k.ends_with(".env") && n == "serial");
+                  (k.starts_with("tests.") && !k.ends_with(".env") && (n == "serial" || n == "will_fail"));
       s += n + " = " + (flag ? v : enc(v)) + "\n";
     }
     for (auto& [n, v] : lists) s += n + " = " + enc(v) + "\n";
